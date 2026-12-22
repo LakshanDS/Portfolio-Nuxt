@@ -1,5 +1,6 @@
 // Everything the /about page renders in one payload (mirrors the Next
 // page's Promise.all of getProfile/Status/Stats/Cards/Education/Experience/Settings).
+import { sortByDisplayDateLatestFirst } from "../utils/dates";
 import { defaultAboutSettings, defaultProfile } from "../utils/cms-defaults";
 
 export default defineEventHandler(async (event) => {
@@ -22,7 +23,7 @@ export default defineEventHandler(async (event) => {
       .prepare(`SELECT * FROM Education ORDER BY displayOrder ASC`)
       .all();
     const { results: experience } = await db
-      .prepare(`SELECT * FROM Experience ORDER BY startDate DESC`)
+      .prepare(`SELECT * FROM Experience`)
       .all();
 
     // CmsSettings.about is a JSON column — no AboutSettings table
@@ -46,7 +47,7 @@ export default defineEventHandler(async (event) => {
       stats: stats ?? null,
       cards,
       education,
-      experience,
+      experience: sortByDisplayDateLatestFirst(experience),
       settings,
     };
   } catch (error) {

@@ -29,15 +29,29 @@ const emptyForm = () => ({
   company: "",
   position: "",
   description: "",
-  startDate: "",
-  endDate: "",
+  startMonth: "",
+  startYear: "",
+  endMonth: "",
+  endYear: "",
   isCurrent: false,
 });
 const form = ref(emptyForm());
 
+// dates are stored as display text ("jul 2026") — split/join for the pickers
+function splitDate(value: string): { month: string; year: string } {
+  const match = value.trim().toLowerCase().match(/^([a-z]+)\s+(\d{4})$/);
+  return match ? { month: match[1] ?? "", year: match[2] ?? "" } : { month: "", year: value.trim() };
+}
+
+function joinDate(month: string, year: string): string {
+  return month && year.trim() ? `${month} ${year.trim()}` : year.trim();
+}
+
 const inputCls =
   "w-full border border-line bg-transparent px-3 py-2 text-sm text-bright focus:border-phosphor focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
 const labelCls = "mb-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-dim";
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 const editorOpen = computed(() => isAdding.value || isEditing.value !== null);
 
@@ -61,12 +75,16 @@ function openAdd() {
 }
 
 function openEdit(item: ExperienceItem) {
+  const start = splitDate(item.startDate);
+  const end = splitDate(item.endDate || "");
   form.value = {
     company: item.company,
     position: item.position,
     description: item.description,
-    startDate: item.startDate,
-    endDate: item.endDate || "",
+    startMonth: start.month,
+    startYear: start.year,
+    endMonth: end.month,
+    endYear: end.year,
     isCurrent: item.isCurrent,
   };
   isEditing.value = item.id;
@@ -81,18 +99,26 @@ function handleCancel() {
 
 function setIsCurrent(checked: boolean) {
   // clear the end date when switching to current
-  form.value = { ...form.value, isCurrent: checked, endDate: checked ? "" : form.value.endDate };
+  form.value = { ...form.value, isCurrent: checked, endMonth: "", endYear: "" };
 }
 
 async function handleSubmit() {
   isSaving.value = true;
   try {
+    const payload = {
+      company: form.value.company,
+      position: form.value.position,
+      description: form.value.description,
+      startDate: joinDate(form.value.startMonth, form.value.startYear),
+      endDate: form.value.isCurrent ? "" : joinDate(form.value.endMonth, form.value.endYear),
+      isCurrent: form.value.isCurrent,
+    };
     if (isAdding.value) {
-      await $fetch("/api/experience/manage", { method: "POST", body: form.value });
+      await $fetch("/api/experience/manage", { method: "POST", body: payload });
     } else if (isEditing.value) {
       await $fetch("/api/experience/manage", {
         method: "PUT",
-        body: { id: isEditing.value, ...form.value },
+        body: { id: isEditing.value, ...payload },
       });
     }
     toast.success(isAdding.value ? "Experience created" : "Experience updated");
@@ -243,26 +269,42 @@ async function confirmDelete() {
 
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label for="exp-start" :class="labelCls">Start date</label>
-              <input
-                id="exp-start"
-                v-model="form.startDate"
-                type="text"
-                :class="inputCls"
-                placeholder="e.g. Jan 2020"
-                required
-              >
+              <label for="exp-start-month" :class="labelCls">Start date</label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="exp-start-month" v-model="form.startMonth" :class="inputCls" required>
+                  <option value="" disabled>month</option>
+                  <option v-for="month in MONTHS" :key="month" :value="month">{{ month }}</option>
+                </select>
+                <input
+                  v-model="form.startYear"
+                  type="number"
+                  :class="inputCls"
+                  placeholder="year"
+                  min="1950"
+                  max="2100"
+                  required
+                  aria-label="Start year"
+                >
+              </div>
             </div>
             <div>
-              <label for="exp-end" :class="labelCls">End date</label>
-              <input
-                id="exp-end"
-                v-model="form.endDate"
-                type="text"
-                :class="inputCls"
-                placeholder="e.g. Dec 2022"
-                :disabled="form.isCurrent"
-              >
+              <label for="exp-end-month" :class="labelCls">End date</label>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="exp-end-month" v-model="form.endMonth" :class="inputCls" :disabled="form.isCurrent">
+                  <option value="" disabled>month</option>
+                  <option v-for="month in MONTHS" :key="month" :value="month">{{ month }}</option>
+                </select>
+                <input
+                  v-model="form.endYear"
+                  type="number"
+                  :class="inputCls"
+                  placeholder="year"
+                  min="1950"
+                  max="2100"
+                  :disabled="form.isCurrent"
+                  aria-label="End year"
+                >
+              </div>
             </div>
           </div>
 

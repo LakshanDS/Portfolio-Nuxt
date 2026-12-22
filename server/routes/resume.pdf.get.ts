@@ -9,6 +9,7 @@
  */
 import type { H3Event } from "h3";
 import { buildResumePdf, type ResumeData, type ResumePhoto } from "../utils/resume-pdf";
+import { sortByDisplayDateLatestFirst } from "../utils/dates";
 
 // minimal worker binding shapes — same hand-rolled style as the uploads route
 type WorkerEnv = {
@@ -86,9 +87,7 @@ export default defineEventHandler(async (event) => {
     db.prepare(
       `SELECT id, title, description, status, tags, content FROM Project ORDER BY displayOrder ASC, createdAt DESC`,
     ),
-    db.prepare(
-      `SELECT position, company, description, startDate, endDate FROM Experience ORDER BY startDate DESC LIMIT 3`,
-    ),
+    db.prepare(`SELECT position, company, description, startDate, endDate FROM Experience`),
     db.prepare(
       `SELECT title, institution, description, startDate, endDate FROM Education ORDER BY startDate DESC LIMIT 3`,
     ),
@@ -130,6 +129,16 @@ export default defineEventHandler(async (event) => {
   const keyProjects = allProjects.slice(0, 3);
   const developingProjects = allProjects.filter((p) => p.status === "developing").slice(0, 2);
 
+  const experience = sortByDisplayDateLatestFirst(
+    rowsOf(experienceRes).map((row) => ({
+      title: String(row.position ?? ""),
+      place: String(row.company ?? ""),
+      description: String(row.description ?? ""),
+      startDate: String(row.startDate ?? ""),
+      endDate: row.endDate ? String(row.endDate) : null,
+    })),
+  ).slice(0, 3);
+
   const data: Omit<ResumeData, "photo"> = {
     profile: profile
       ? {
@@ -153,13 +162,7 @@ export default defineEventHandler(async (event) => {
       tags,
       docUrl,
     })),
-    experience: rowsOf(experienceRes).map((row) => ({
-      title: String(row.position ?? ""),
-      place: String(row.company ?? ""),
-      description: String(row.description ?? ""),
-      startDate: String(row.startDate ?? ""),
-      endDate: row.endDate ? String(row.endDate) : null,
-    })),
+    experience,
     education: rowsOf(educationRes).map((row) => ({
       title: String(row.institution ?? ""),
       place: String(row.title ?? ""),
