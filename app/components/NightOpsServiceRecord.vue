@@ -42,14 +42,14 @@ const total = props.experience.length + props.education.length;
 
     <div class="px-[20px] pb-[18px] pt-[10px] font-mono text-[13px]">
       <div v-if="experience.length > 0" class="pb-[10px] pt-[6px]">
-        <div class="mb-1 text-phosphor">
+        <div class="mb-1 font-bold text-bright">
           ┌ experience
-          <span class="ml-2 text-[11px] text-dim">×{{ experience.length }}</span>
+          <span class="ml-2 text-[11px] font-normal text-dim">×{{ experience.length }}</span>
         </div>
         <div v-for="(job, i) in experience" :key="job.id" class="py-[5px]">
           <div class="flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] text-text-secondary">
             <span class="text-dim">{{ i === experience.length - 1 ? "└─" : "├─" }}</span>
-            <span>
+            <span :class="job.isCurrent ? 'text-phosphor' : ''">
               {{ job.position.toLowerCase() }} <span class="text-dim">@</span>{{ " " }}{{ job.company.toLowerCase() }}
             </span>
             <span class="ml-auto whitespace-nowrap text-[11.5px] text-dim">
@@ -63,9 +63,9 @@ const total = props.experience.length + props.education.length;
       </div>
 
       <div v-if="education.length > 0" class="pb-[10px] pt-[6px]">
-        <div class="mb-1 text-phosphor">
+        <div class="mb-1 font-bold text-bright">
           ┌ training &amp; education
-          <span class="ml-2 text-[11px] text-dim">×{{ education.length }}</span>
+          <span class="ml-2 text-[11px] font-normal text-dim">×{{ education.length }}</span>
         </div>
         <div
           v-for="(ed, i) in education"
